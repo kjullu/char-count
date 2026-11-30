@@ -5,6 +5,7 @@
 ### Added
 
 - Add a `digits` option to `char-count` that sets how many decimals `total-normal-pages` and `total-summary` show. Default: 2.
+- Add `format-normal-pages` to format a character count as rounded normal pages.
 
 ### Changed
 
