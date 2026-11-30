@@ -10,7 +10,7 @@ need the entries in the high-level API section.
 Immediately counts a string or content value and returns a statistics
 dictionary. See the [full guide](char-count-of.md).
 
-### `char-count(content, exclude: (), footnotes: true, figures: false)`
+### `char-count(content, exclude: (), footnotes: true, figures: false, digits: 2)`
 
 Show-rule function that returns content unchanged and accumulates its count in
 document state. See the [full guide](char-count.md).
@@ -22,7 +22,8 @@ Contextual content containing the final document-wide count. It requires the
 
 ### `total-normal-pages`
 
-Contextual content containing the final document-wide normal-page count. One
+Contextual content containing the final document-wide normal-page count,
+rounded half up to the `digits` set on `char-count` (default 2). One
 normal page is 2,400 characters including spaces. It requires the `char-count`
 show rule.
 
@@ -32,7 +33,7 @@ Contextual content containing the final document-wide count with whitespace left
 
 ### `total-summary`
 
-Contextual content showing the final total with `format-danish`, for example `12 345 tegn · 5,14 normalsider`. It requires the `char-count` show rule.
+Contextual content showing the final total with `format-danish`, for example `12.345 tegn · 5,14 normalsider`, with the `digits` set on `char-count`. It requires the `char-count` show rule.
 
 ### `final-stats()`
 
@@ -40,7 +41,11 @@ Returns the final statistics dictionary as numbers. Call it inside `context`. It
 
 ### `format-danish(stats, digits: 2)`
 
-Formats a statistics dictionary as `12 345 tegn · 5,14 normalsider`. Normal pages are rounded half up to `digits` decimals for display only. `digits` must be 0 or more. The rounding uses the character count, so `normal-pages` in the dictionary is ignored.
+Formats a statistics dictionary as `12.345 tegn · 5,14 normalsider`. Normal pages are rounded half up to `digits` decimals for display only. `digits` must be 0 or more. The rounding uses the character count, so `normal-pages` in the dictionary is ignored.
+
+### `format-normal-pages(characters, digits: 2, decimal-separator: ".")`
+
+Formats a character count as normal pages, rounded half up to `digits` decimals, for example `format-normal-pages(6545)` gives `"2.73"`.
 
 ## Configuration
 

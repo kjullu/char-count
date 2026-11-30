@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+### Added
+
+- Add a `digits` option to `char-count` that sets how many decimals `total-normal-pages` and `total-summary` show. Default: 2.
+
+### Changed
+
+- `total-normal-pages` is now rounded half up to 2 decimals, like `2.73` instead of `2.7270833333333333`. Use `final-stats().normal-pages` for the exact number.
+
 ## 0.3.0
 
 ### Added

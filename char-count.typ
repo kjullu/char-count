@@ -1,4 +1,4 @@
-// char-count v0.3.0
+// char-count v0.4.0
 // char-count: count source-content grapheme clusters in strings and Typst content.
 
 /// Add the numeric values from two dictionaries, treating missing keys as 0.
@@ -281,11 +281,45 @@
   "characters-without-spaces",
 )
 
-/// The final document-wide number of Danish normal pages.
+/// Number of decimals `total-normal-pages` and `total-summary` show.
+/// Set it with `#show: char-count.with(digits: ..)`.
+#let digits-state = state("char-count-digits", 2)
+
+#let check-digits(digits) = assert(
+  type(digits) == int and digits >= 0,
+  message: "`digits` must be a non-negative integer.",
+)
+
+/// Format a character count as normal pages, rounded half up to `digits`
+/// decimals, e.g. `format-normal-pages(6545)` gives `"2.73"`.
+///
+/// Rounds with integers, since floats like 2412 / 2400 = 1.005 cannot be
+/// rounded reliably.
+#let format-normal-pages(characters, digits: 2, decimal-separator: ".") = {
+  check-digits(digits)
+  let scale = calc.pow(10, digits)
+  let scaled = characters * scale
+  let rounded = calc.quo(scaled, NORMAL_PAGE_CHARACTERS)
+  if 2 * calc.rem(scaled, NORMAL_PAGE_CHARACTERS) >= NORMAL_PAGE_CHARACTERS {
+    rounded += 1
+  }
+  let whole = calc.quo(rounded, scale)
+  let fraction = str(calc.rem(rounded, scale))
+  str(whole) + if digits > 0 {
+    decimal-separator + "0" * (digits - fraction.len()) + fraction
+  }
+}
+
+/// The final document-wide number of Danish normal pages, rounded to the
+/// decimals set with `char-count.with(digits: ..)` (default 2).
 ///
 /// One normal page is 2,400 characters including spaces. Requires
-/// `#show: char-count` before the document body.
-#let total-normal-pages = global-total("normal-pages")
+/// `#show: char-count` before the document body. For the unrounded number,
+/// use `final-stats().normal-pages`.
+#let total-normal-pages = context format-normal-pages(
+  final-stats().characters-with-spaces,
+  digits: digits-state.final(),
+)
 
 /// Format statistics the Danish way, e.g. `12.345 tegn · 5,14 normalsider`.
 ///
@@ -298,10 +332,7 @@
   thousands-separator: ".",
   separator: " · ",
 ) = {
-  assert(
-    type(digits) == int and digits >= 0,
-    message: "`digits` must be a non-negative integer.",
-  )
+  check-digits(digits)
   assert(
     type(thousands-separator) == str and type(separator) == str,
     message: "`thousands-separator` and `separator` must be strings.",
@@ -315,31 +346,27 @@
   }
   groups.insert(0, characters)
 
-  // Round with integers from the character count, since floats like
-  // 2412 / 2400 = 1.005 cannot be rounded reliably.
-  let scale = calc.pow(10, digits)
-  let scaled = stats.characters-with-spaces * scale
-  let rounded = calc.quo(scaled, NORMAL_PAGE_CHARACTERS)
-  if 2 * calc.rem(scaled, NORMAL_PAGE_CHARACTERS) >= NORMAL_PAGE_CHARACTERS {
-    rounded += 1
-  }
-  let whole = calc.quo(rounded, scale)
-  let fraction = str(calc.rem(rounded, scale))
-  let pages-text = str(whole) + if digits > 0 {
-    "," + "0" * (digits - fraction.len()) + fraction
-  }
+  let pages-text = format-normal-pages(
+    stats.characters-with-spaces,
+    digits: digits,
+    decimal-separator: ",",
+  )
 
   groups.join(thousands-separator) + "\u{00A0}tegn" + separator + pages-text + " normalsider"
 }
 
 /// The final document-wide count formatted with `format-danish`.
 ///
+/// Uses the decimals set with `char-count.with(digits: ..)` (default 2).
 /// Requires `#show: char-count` before the document body.
-#let total-summary = context format-danish(final-stats())
+#let total-summary = context format-danish(final-stats(), digits: digits-state.final())
 
 /// A show rule that renders content unchanged and adds its count to the global
-/// total. Accepts the same named arguments as `char-count-of`.
-#let char-count(content, exclude: (), footnotes: true, figures: false) = {
+/// total. Accepts the same named arguments as `char-count-of`, plus `digits`:
+/// how many decimals `total-normal-pages` and `total-summary` show (default 2).
+#let char-count(content, exclude: (), footnotes: true, figures: false, digits: 2) = {
+  check-digits(digits)
+  digits-state.update(digits)
   let stats = char-count-of(
     content,
     exclude: exclude,

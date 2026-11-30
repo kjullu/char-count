@@ -23,7 +23,7 @@ total is resolved contextually from the final state.
 ## Signature
 
 ```typ
-char-count(content, exclude: (), footnotes: true, figures: false) -> content
+char-count(content, exclude: (), footnotes: true, figures: false, digits: 2) -> content
 ```
 
 ### `content`
@@ -50,6 +50,15 @@ Same as in [`char-count-of`](char-count-of.md#footnotes):
 #show: char-count.with(footnotes: false, figures: true)
 ```
 
+### `digits`
+
+How many decimals `total-normal-pages` and `total-summary` show. Default: `2`.
+Normal pages are rounded half up.
+
+```typ
+#show: char-count.with(digits: 1)
+```
+
 ## Reading the total
 
 `total-characters-with-spaces` is contextual content containing the final
@@ -60,11 +69,12 @@ Total: #total-characters-with-spaces
 ```
 
 `total-normal-pages` reads the same document-wide count as Danish normal pages,
-using 2,400 characters including spaces per page. It is not rounded.
+using 2,400 characters including spaces per page. It is rounded to `digits`
+decimals (2 by default), like `2.73`.
 
 `total-characters-without-spaces` shows the count with whitespace left out.
 
-`total-summary` shows the total the Danish way, with normal pages rounded to two decimals:
+`total-summary` shows the total the Danish way, with normal pages rounded to `digits` decimals (2 by default):
 
 ```typ
 #total-summary // 12.345 tegn · 5,14 normalsider
