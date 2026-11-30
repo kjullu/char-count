@@ -1,46 +1,36 @@
 # Changelog
 
+## 0.4.0
+
+- **Breaking**: `total-normal-pages` is now rounded half up to 2 decimals, so a 6,545-character document shows `2.73` instead of `2.7270833333333333`. Use `final-stats().normal-pages` inside `context` for the exact number.
+- Added a `digits` option to `char-count` that sets how many decimals `total-normal-pages` and `total-summary` show, for example `#show: char-count.with(digits: 1)` shows `2.7`. The default is 2. Values that are not a whole number of 0 or more fail with "`digits` must be a non-negative integer".
+- Added `format-normal-pages(characters, digits: 2, decimal-separator: ".")`, which formats a character count as rounded normal pages. `format-danish` now uses it, so the rounding is the same everywhere.
+- Added regression checks for `format-normal-pages` and for `digits` reaching the document totals.
+
 ## 0.3.0
 
-### Added
-
-- Add `thousands-separator` and `separator` options to `format-danish`.
-
-### Changed
-
-- `format-danish` and `total-summary` now write thousands with a dot, like `12.345 tegn`, instead of a space.
-- Keep the number and "tegn" on the same line with a no-break space.
-
-### Fixed
-
+- **Breaking**: `format-danish` and `total-summary` now write thousands with a dot, like `12.345 tegn`, instead of a space.
+- Added `thousands-separator` and `separator` options to `format-danish`.
+- The number and "tegn" now stay on the same line, joined by a no-break space.
 - `total-summary` no longer gets an odd gap inside the number in justified text (#2).
 
 ## 0.2.0
 
-### Added
-
-- Report Danish normal pages, using 2,400 characters including spaces per page.
-- Add `characters-without-spaces`, `total-characters-without-spaces`, `final-stats`, `format-danish`, and `total-summary`.
-- Add `footnotes` and `figures` options to `char-count-of` and `char-count`.
-
-### Fixed
-
+- Added Danish normal pages, using 2,400 characters including spaces per page.
+- Added `characters-without-spaces`, `total-characters-without-spaces`, `final-stats`, `format-danish`, and `total-summary`.
+- Added `footnotes` and `figures` options to `char-count-of` and `char-count`.
 - Excluding an element function no longer removes other elements with the same name, like `enum.item` when excluding `list.item`.
-- Keep table cells, list items, and other blocks apart when counting grapheme clusters, also when they are excluded.
-- Count grapheme clusters across inline formatting boundaries.
-- Count both terms and descriptions in term lists.
-- Avoid matching exclusion selectors against missing fields.
-- Calculate normal pages from the accumulated character count.
-
-### Changed
-
-- Drop element names from older Typst versions from `IGNORED_ELEMENTS`.
-- Rewrite the README and document source-content counting limits and counting inside context expressions.
+- Table cells, list items, and other blocks are kept apart when counting grapheme clusters, also when they are excluded.
+- Grapheme clusters are counted across inline formatting boundaries.
+- Both terms and descriptions in term lists are counted.
+- Exclusion selectors no longer match against missing fields.
+- Normal pages are calculated from the accumulated character count.
+- Element names from older Typst versions were dropped from `IGNORED_ELEMENTS`.
+- Rewrote the README and documented the source-content counting limits and counting inside context expressions.
 
 ## 0.1.0
 
-Initial packaged release.
-
+- Initial packaged release.
 - Count Unicode grapheme clusters in strings and Typst content.
 - Accumulate a document-wide count through a show rule.
 - Exclude elements by function, name, label, or a simple `where` selector.
