@@ -23,7 +23,7 @@ total is resolved contextually from the final state.
 ## Signature
 
 ```typ
-char-count(content, exclude: (), footnotes: true, figures: false, digits: 2) -> content
+char-count(content, exclude: (), footnotes: true, figures: false, digits: 2, field: "characters-with-spaces") -> content
 ```
 
 ### `content`
@@ -59,6 +59,14 @@ Normal pages are rounded half up.
 #show: char-count.with(digits: 1)
 ```
 
+### `field`
+
+Which count `total-summary` shows as "tegn": `"characters-with-spaces"` (default) or `"characters-without-spaces"`. Normal pages always use the count with spaces, since that is how a normal page is defined.
+
+```typ
+#show: char-count.with(field: "characters-without-spaces")
+```
+
 ## Reading the total
 
 `total-characters-with-spaces` is contextual content containing the final
@@ -80,7 +88,7 @@ decimals (2 by default), like `2.73`.
 #total-summary // 12.345 tegn · 5,14 normalsider
 ```
 
-For your own formatting, `format-danish` formats any statistics dictionary. You can change the decimals, the thousands separator and the dot between the two numbers:
+For your own formatting, `format-danish` formats any statistics dictionary. You can change the decimals, the thousands separator, the dot between the two numbers, and with `field` which count is shown as "tegn":
 
 ```typ
 #context format-danish(final-stats(), digits: 1, thousands-separator: " ", separator: " – ")

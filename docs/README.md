@@ -9,6 +9,7 @@ joined family emoji each count as one character.
 | Function | Use it for |
 | --- | --- |
 | [`char-count-of`](char-count-of.md) | Count one string or content value immediately. |
+| [`count-paragraph`](count-paragraph.md) | Show one paragraph with its count in the margin. |
 | [`char-count`](char-count.md) | Accumulate a count across a complete document. |
 | [`total-characters-with-spaces`](char-count.md#reading-the-total) | Display the final document-wide character total. |
 | [`total-normal-pages`](char-count.md#reading-the-total) | Display the final document-wide normal-page total. |
