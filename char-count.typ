@@ -1,4 +1,4 @@
-// char-count v0.4.0
+// char-count v0.5.0
 // char-count: count source-content grapheme clusters in strings and Typst content.
 
 /// Add the numeric values from two dictionaries, treating missing keys as 0.
@@ -285,6 +285,18 @@
 /// Set it with `#show: char-count.with(digits: ..)`.
 #let digits-state = state("char-count-digits", 2)
 
+/// Which count `total-summary` shows as "tegn".
+/// Set it with `#show: char-count.with(field: ..)`.
+#let field-state = state("char-count-field", "characters-with-spaces")
+
+/// The character fields that can be shown as "tegn".
+#let CHARACTER_FIELDS = ("characters-with-spaces", "characters-without-spaces")
+
+#let check-field(field) = assert(
+  field in CHARACTER_FIELDS,
+  message: "`field` must be \"characters-with-spaces\" or \"characters-without-spaces\".",
+)
+
 #let check-digits(digits) = assert(
   type(digits) == int and digits >= 0,
   message: "`digits` must be a non-negative integer.",
@@ -325,20 +337,23 @@
 ///
 /// Normal pages are rounded half up to `digits` decimals for display only.
 /// `thousands-separator` goes between digit groups and `separator` between
-/// the character count and the normal pages.
+/// the character count and the normal pages. `field` picks which count is
+/// shown as "tegn"; normal pages always use the count with spaces.
 #let format-danish(
   stats,
   digits: 2,
   thousands-separator: ".",
   separator: " · ",
+  field: "characters-with-spaces",
 ) = {
   check-digits(digits)
+  check-field(field)
   assert(
     type(thousands-separator) == str and type(separator) == str,
     message: "`thousands-separator` and `separator` must be strings.",
   )
 
-  let characters = str(stats.characters-with-spaces)
+  let characters = str(stats.at(field))
   let groups = ()
   while characters.len() > 3 {
     groups.insert(0, characters.slice(-3))
@@ -357,16 +372,30 @@
 
 /// The final document-wide count formatted with `format-danish`.
 ///
-/// Uses the decimals set with `char-count.with(digits: ..)` (default 2).
+/// Uses the decimals and field set with `char-count.with(digits: .., field: ..)`.
 /// Requires `#show: char-count` before the document body.
-#let total-summary = context format-danish(final-stats(), digits: digits-state.final())
+#let total-summary = context format-danish(
+  final-stats(),
+  digits: digits-state.final(),
+  field: field-state.final(),
+)
 
 /// A show rule that renders content unchanged and adds its count to the global
 /// total. Accepts the same named arguments as `char-count-of`, plus `digits`:
-/// how many decimals `total-normal-pages` and `total-summary` show (default 2).
-#let char-count(content, exclude: (), footnotes: true, figures: false, digits: 2) = {
+/// how many decimals `total-normal-pages` and `total-summary` show (default 2),
+/// and `field`: which count `total-summary` shows as "tegn".
+#let char-count(
+  content,
+  exclude: (),
+  footnotes: true,
+  figures: false,
+  digits: 2,
+  field: "characters-with-spaces",
+) = {
   check-digits(digits)
+  check-field(field)
   digits-state.update(digits)
+  field-state.update(field)
   let stats = char-count-of(
     content,
     exclude: exclude,
@@ -380,4 +409,41 @@
   })
 
   content
+}
+
+/// Show a paragraph with its character count in the left margin.
+///
+/// `field` picks the count, like in `char-count`. When `max` is set, the
+/// number turns red once the count goes over it. The number itself is not
+/// added to the document total. Accepts the same `exclude`, `footnotes` and
+/// `figures` options as `char-count-of`.
+#let count-paragraph(
+  body,
+  field: "characters-with-spaces",
+  max: none,
+  exclude: (),
+  footnotes: true,
+  figures: false,
+) = {
+  check-field(field)
+  assert(
+    max == none or type(max) == int,
+    message: "`max` must be a whole number or `none`.",
+  )
+  let count = char-count-of(
+    body,
+    exclude: exclude,
+    footnotes: footnotes,
+    figures: figures,
+  ).at(field)
+  let colour = if max != none and count > max { red } else { gray }
+
+  block(width: 100%, {
+    // Inside `context`, so the global `char-count` total skips the number.
+    place(left, dx: -3.5em, context box(
+      width: 3em,
+      align(right, text(0.7em, fill: colour)[#count]),
+    ))
+    body
+  })
 }

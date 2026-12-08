@@ -1,4 +1,4 @@
-#import "../char-count.typ": char-count, char-count-of, total-characters-with-spaces, total-normal-pages
+#import "../char-count.typ": char-count, char-count-of, count-paragraph, total-characters-with-spaces, total-normal-pages
 
 = Immediate count
 
@@ -16,6 +16,10 @@
   exclude: emph,
 )
 #assert(filtered.at("characters-with-spaces") == 5)
+
+= One paragraph
+
+#count-paragraph(max: 30)[This paragraph has its count in the margin.]
 
 = Complete-document count
 

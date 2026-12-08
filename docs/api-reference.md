@@ -10,10 +10,14 @@ need the entries in the high-level API section.
 Immediately counts a string or content value and returns a statistics
 dictionary. See the [full guide](char-count-of.md).
 
-### `char-count(content, exclude: (), footnotes: true, figures: false, digits: 2)`
+### `count-paragraph(body, field: "characters-with-spaces", max: none, exclude: (), footnotes: true, figures: false)`
+
+Shows `body` with its character count in the left margin. The number turns red when `max` is set and the count is over it. The number is not added to the `char-count` total. See the [full guide](count-paragraph.md).
+
+### `char-count(content, exclude: (), footnotes: true, figures: false, digits: 2, field: "characters-with-spaces")`
 
 Show-rule function that returns content unchanged and accumulates its count in
-document state. See the [full guide](char-count.md).
+document state. `field` picks which count `total-summary` shows. See the [full guide](char-count.md).
 
 ### `total-characters-with-spaces`
 
@@ -33,15 +37,15 @@ Contextual content containing the final document-wide count with whitespace left
 
 ### `total-summary`
 
-Contextual content showing the final total with `format-danish`, for example `12.345 tegn · 5,14 normalsider`, with the `digits` set on `char-count`. It requires the `char-count` show rule.
+Contextual content showing the final total with `format-danish`, for example `12.345 tegn · 5,14 normalsider`, with the `digits` and `field` set on `char-count`. It requires the `char-count` show rule.
 
 ### `final-stats()`
 
 Returns the final statistics dictionary as numbers. Call it inside `context`. It fails with a hint if `char-count` is not enabled.
 
-### `format-danish(stats, digits: 2)`
+### `format-danish(stats, digits: 2, thousands-separator: ".", separator: " · ", field: "characters-with-spaces")`
 
-Formats a statistics dictionary as `12.345 tegn · 5,14 normalsider`. Normal pages are rounded half up to `digits` decimals for display only. `digits` must be 0 or more. The rounding uses the character count, so `normal-pages` in the dictionary is ignored.
+Formats a statistics dictionary as `12.345 tegn · 5,14 normalsider`. `field` picks which count is shown as "tegn". Normal pages are rounded half up to `digits` decimals for display only. `digits` must be 0 or more. The rounding uses the character count, so `normal-pages` in the dictionary is ignored.
 
 ### `format-normal-pages(characters, digits: 2, decimal-separator: ".")`
 
@@ -58,6 +62,10 @@ list. The high-level functions always include these defaults. See
 ### `BLOCK_ELEMENTS`
 
 Represented element names that `char-count-of` counts as separate pieces, so grapheme clusters never join across them.
+
+### `CHARACTER_FIELDS`
+
+The counts `field` accepts: `"characters-with-spaces"` and `"characters-without-spaces"`.
 
 ### `NORMAL_PAGE_CHARACTERS`
 
