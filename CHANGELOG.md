@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 - Added `count-paragraph`, which shows a paragraph with its character count in the left margin, for example `#count-paragraph[...]`. Set `max: 500` to turn the number red when the paragraph is over 500 characters. The number is not added to the document total.
 - Added a `field` option to `char-count` and `format-danish` that picks which count `total-summary` shows as "tegn", for example `#show: char-count.with(field: "characters-without-spaces")`. Normal pages still use the count with spaces.

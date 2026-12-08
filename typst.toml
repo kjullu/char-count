@@ -1,6 +1,6 @@
 [package]
 name = "char-count"
-version = "0.4.0"
+version = "0.5.0"
 entrypoint = "char-count.typ"
 authors = ["Mikkel"]
 license = "MIT"
