@@ -5,16 +5,16 @@ need the entries in the high-level API section.
 
 ## High-level API
 
-### `char-count-of(content, exclude: (), footnotes: true, figures: false)`
+### `char-count-of(content, exclude: (), exclude-sections: (), footnotes: true, figures: false)`
 
 Immediately counts a string or content value and returns a statistics
 dictionary. See the [full guide](char-count-of.md).
 
-### `count-paragraph(body, field: "characters-with-spaces", max: none, exclude: (), footnotes: true, figures: false)`
+### `count-paragraph(body, field: "characters-with-spaces", max: none, exclude: (), exclude-sections: (), footnotes: true, figures: false)`
 
 Shows `body` with its character count in the left margin. The number turns red when `max` is set and the count is over it. The number is not added to the `char-count` total. See the [full guide](count-paragraph.md).
 
-### `char-count(content, exclude: (), footnotes: true, figures: false, digits: 2, field: "characters-with-spaces")`
+### `char-count(content, exclude: (), exclude-sections: (), footnotes: true, figures: false, digits: 2, field: "characters-with-spaces")`
 
 Show-rule function that returns content unchanged and accumulates its count in
 document state. `field` picks which count `total-summary` shows. See the [full guide](char-count.md).
@@ -91,7 +91,7 @@ Returns a new dictionary containing the union of both dictionaries' keys.
 Values with the same key are added; a missing key is treated as zero. Values
 are expected to support addition.
 
-### `map-tree(f, content, exclude: IGNORED_ELEMENTS, boundary: none)`
+### `map-tree(f, content, exclude: IGNORED_ELEMENTS, exclude-sections: (), boundary: none)`
 
 Recursively traverses a content tree and calls `f` for text-like leaf strings.
 It returns nested arrays and callback results, with ignored branches removed as
@@ -100,7 +100,17 @@ rather than extending it.
 
 The callback receives strings for text, raw text, represented whitespace, and
 smart quotes. Callers are responsible for flattening and reducing the nested
-result. When `boundary` is not `none`, that value is placed before and after the results of each element in `BLOCK_ELEMENTS`.
+result. When `boundary` is not `none`, that value is placed before and after the results of each element in `BLOCK_ELEMENTS`. A heading that matches `exclude-sections` is dropped with everything after it, up to the next heading of the same or a higher level.
+
+### `make-matcher(patterns)`
+
+Returns a function that takes a content element and tells whether it matches
+any of the exclude patterns.
+
+### `heading-level(fields)`
+
+Returns a heading's level from its fields: an explicit `level`, or
+`offset + depth` for headings written with `=`.
 
 ### `global-total(field)`
 

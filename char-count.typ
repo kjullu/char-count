@@ -105,89 +105,164 @@
   "terms",
 )
 
+/// Build a function that tells whether a content element matches any of the
+/// exclude patterns: element functions, element-name strings, labels, or simple
+/// `element.where(..)` selectors.
+#let make-matcher(patterns) = {
+  // Normalize patterns once instead of repeating the work for every node.
+  let patterns = interpret-exclude-patterns((patterns,).flatten())
+  let selectors = patterns.filter(
+    pattern => type(pattern) == dictionary and "element-fn" in pattern,
+  )
+  let functions = patterns.filter(pattern => type(pattern) == function)
+  let names = patterns.filter(pattern => type(pattern) == str)
+  let labels = patterns.filter(pattern => type(pattern) == label)
+
+  content => {
+    let element-fn = content.func()
+    let element-name = repr(element-fn)
+    let fields = content.fields()
+    // Selectors only carry the represented name, so `table.cell.where(..)`
+    // also matches grid cells with the same fields.
+    (
+      selectors.any(((element-fn: wanted-name, fields: wanted-fields)) => (
+        element-name == wanted-name
+          and wanted-fields.pairs().all(
+            ((key, value)) => key in fields and fields.at(key) == value,
+          )
+      ))
+        or functions.any(excluded => excluded == element-fn)
+        or element-name in names
+        or content.at("label", default: none) in labels
+    )
+  }
+}
+
+/// The level of a heading as written in the source: an explicit `level`, or
+/// `offset + depth` for headings written with `=` syntax.
+#let heading-level(fields) = {
+  let level = fields.at("level", default: auto)
+  if type(level) == int { level }
+  else { fields.at("offset", default: 0) + fields.at("depth", default: 1) }
+}
+
 /// Traverse content, apply `f` to text-like leaves, and return nested results.
 ///
 /// When `boundary` is not `none`, it is inserted before and after the results
 /// of every block-level element listed in `BLOCK_ELEMENTS`, and between a term
 /// and its description.
 ///
+/// A heading that matches `exclude-sections` is skipped together with
+/// everything after it, up to the next heading of the same or a higher level.
+///
 /// This is a low-level helper. Most callers should use `char-count-of`.
-#let map-tree(f, content, exclude: IGNORED_ELEMENTS, boundary: none) = {
+#let map-tree(
+  f,
+  content,
+  exclude: IGNORED_ELEMENTS,
+  exclude-sections: (),
+  boundary: none,
+) = {
   if content == none { return none }
 
-  // Normalize patterns once instead of repeating the work for every node.
-  let exclude = interpret-exclude-patterns(exclude)
-  let exclude-selectors = exclude.filter(
-    pattern => type(pattern) == dictionary and "element-fn" in pattern,
-  )
-  let exclude-functions = exclude.filter(pattern => type(pattern) == function)
-  let exclude-names = exclude.filter(pattern => type(pattern) == str)
-  let exclude-labels = exclude.filter(pattern => type(pattern) == label)
+  let is-excluded = make-matcher(exclude)
+  let starts-section = make-matcher(exclude-sections)
+  let figure-body-excluded = "figure-body" in (exclude,).flatten()
 
   let wrap(result) = {
     if result == none or boundary == none { result }
     else { (boundary, result, boundary) }
   }
 
-  let map-subtree(content) = {
-    if content == none { return none }
+  // Returns `(result, skip)`. `skip` is the level of the excluded section we
+  // are inside, or `none`. It is threaded through the whole walk in document
+  // order, because the rest of a section is often not a sibling of its
+  // heading: a `#set` rule wraps everything after it in a `styled` element.
+  let map-subtree(content, skip) = {
+    if content == none { return (none, skip) }
 
-    let element-fn = content.func()
-    let element-name = repr(element-fn)
+    let element-name = repr(content.func())
     let fields = content.fields()
+    let is-block = element-name in BLOCK_ELEMENTS
 
-    // Selectors only carry the represented name, so `table.cell.where(..)`
-    // also matches grid cells with the same fields.
-    let excluded = (
-      exclude-selectors.any(((element-fn: wanted-name, fields: wanted-fields)) => (
-        element-name == wanted-name
-          and wanted-fields.pairs().all(
-            ((key, value)) => key in fields and fields.at(key) == value,
-          )
-      ))
-        or exclude-functions.any(excluded => excluded == element-fn)
-        or element-name in exclude-names
-        or content.at("label", default: none) in exclude-labels
-    )
-    if excluded {
+    if element-name == "heading" {
+      let level = heading-level(fields)
+      // A heading of the same or a higher level ends the excluded section.
+      if skip != none and level <= skip { skip = none }
+      if skip == none and starts-section(content) {
+        return (if boundary != none { (boundary,) }, level)
+      }
+    }
+
+    if is-excluded(content) {
       // An excluded block still separates the text on either side of it.
-      return if boundary != none and element-name in BLOCK_ELEMENTS { (boundary,) }
+      return (if boundary != none and is-block { (boundary,) }, skip)
+    }
+
+    // Leaves inside an excluded section are dropped. Containers are still
+    // walked, so a heading nested inside them can end the section.
+    let leaf(text) = if skip == none { f(text) }
+
+    // Map several children in order, carrying `skip` from one to the next.
+    // Closures cannot change outer variables, so `skip` goes in and out.
+    let map-all(children, skip) = {
+      let results = ()
+      for child in children {
+        let (result, next) = map-subtree(child, skip)
+        skip = next
+        if result != none { results.push(result) }
+      }
+      (results, skip)
     }
 
     let result = if element-name in ("text", "raw") {
-      f(content.text)
+      leaf(content.text)
     } else if element-name == "space" {
-      f(" ")
+      leaf(" ")
     } else if element-name == "linebreak" {
-      f("\n")
+      leaf("\n")
     } else if element-name == "parbreak" {
-      f("\n\n")
+      leaf("\n\n")
     } else if element-name == "pagebreak" {
-      f("\n\n\n\n")
+      leaf("\n\n\n\n")
     } else if element-name == "smartquote" {
-      f(if content.double { "\"" } else { "'" })
+      leaf(if content.double { "\"" } else { "'" })
     } else if "children" in fields {
-      content.children.map(map-subtree).filter(result => result != none)
+      let (results, next) = map-all(content.children, skip)
+      skip = next
+      results
     } else if element-name == "figure" {
-      (
-        if "figure-body" not in exclude-names { wrap(map-subtree(content.body)) },
-        if "caption" in fields { map-subtree(content.caption) },
-      ).filter(result => result != none)
+      let body = if not figure-body-excluded {
+        let (result, next) = map-subtree(content.body, skip)
+        skip = next
+        wrap(result)
+      }
+      let caption = if "caption" in fields {
+        let (result, next) = map-subtree(content.caption, skip)
+        skip = next
+        result
+      }
+      (body, caption).filter(result => result != none)
     } else if element-name == "styled" {
-      map-subtree(content.child)
+      let (result, next) = map-subtree(content.child, skip)
+      skip = next
+      result
     } else if "term" in fields and "description" in fields {
-      (wrap(map-subtree(content.term)), wrap(map-subtree(content.description)))
-        .filter(result => result != none)
+      let (results, next) = map-all((content.term, content.description), skip)
+      skip = next
+      results.map(wrap)
     } else if "body" in fields {
-      map-subtree(content.body)
+      let (result, next) = map-subtree(content.body, skip)
+      skip = next
+      result
     } else {
       none
     }
 
-    if element-name in BLOCK_ELEMENTS { wrap(result) } else { result }
+    (if is-block { wrap(result) } else { result }, skip)
   }
 
-  map-subtree(content)
+  map-subtree(content, none).first()
 }
 
 /// Count grapheme clusters in a string or content value.
@@ -195,12 +270,21 @@
 /// - `content`: A string or Typst content.
 /// - `exclude`: Additional element functions, element-name strings, labels, or
 ///   simple `element.where(..)` selectors to omit with their descendants.
+/// - `exclude-sections`: Patterns like `exclude` that pick headings. Each
+///   matching heading is omitted together with its section: everything after
+///   it up to the next heading of the same or a higher level.
 /// - `footnotes`: Whether footnote text counts. Default: `true`.
 /// - `figures`: Whether figure bodies and captions count. Default: `false`.
 ///
 /// Returns character counts with and without whitespace, and normal pages.
 /// One normal page is 2,400 characters including spaces.
-#let char-count-of(content, exclude: (), footnotes: true, figures: false) = {
+#let char-count-of(
+  content,
+  exclude: (),
+  exclude-sections: (),
+  footnotes: true,
+  figures: false,
+) = {
   if type(content) == str {
     return string-char-count(content)
   }
@@ -215,7 +299,13 @@
   // Join inline text before segmenting so styling cannot split a grapheme
   // cluster, but keep block-level elements in separate segments.
   let boundary = (char-count-boundary: true)
-  let pieces = (map-tree(x => x, content, exclude: excluded-elements, boundary: boundary),)
+  let pieces = (map-tree(
+    x => x,
+    content,
+    exclude: excluded-elements,
+    exclude-sections: exclude-sections,
+    boundary: boundary,
+  ),)
     .filter(x => x != none)
     .flatten()
   let segments = pieces.fold(("",), (segments, piece) => {
@@ -387,6 +477,7 @@
 #let char-count(
   content,
   exclude: (),
+  exclude-sections: (),
   footnotes: true,
   figures: false,
   digits: 2,
@@ -399,6 +490,7 @@
   let stats = char-count-of(
     content,
     exclude: exclude,
+    exclude-sections: exclude-sections,
     footnotes: footnotes,
     figures: figures,
   )
@@ -415,13 +507,14 @@
 ///
 /// `field` picks the count, like in `char-count`. When `max` is set, the
 /// number turns red once the count goes over it. The number itself is not
-/// added to the document total. Accepts the same `exclude`, `footnotes` and
-/// `figures` options as `char-count-of`.
+/// added to the document total. Accepts the same `exclude`, `exclude-sections`,
+/// `footnotes` and `figures` options as `char-count-of`.
 #let count-paragraph(
   body,
   field: "characters-with-spaces",
   max: none,
   exclude: (),
+  exclude-sections: (),
   footnotes: true,
   figures: false,
 ) = {
@@ -433,6 +526,7 @@
   let count = char-count-of(
     body,
     exclude: exclude,
+    exclude-sections: exclude-sections,
     footnotes: footnotes,
     figures: figures,
   ).at(field)

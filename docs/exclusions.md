@@ -63,6 +63,55 @@ Compound selectors, regex selectors, selector combinations, and arbitrary
 selector transformations are rejected. This limitation exists because Typst
 does not expose selector targets and fields directly. For the same reason, selectors match by represented name, so `table.cell.where(x: 0)` also matches grid cells with `x: 0`, and `list.item.where(..)` also matches enum and term items.
 
+## Excluding a whole section
+
+Typst has no section element. A heading only holds its own title, and the text
+under it is a separate element that comes after it. So `exclude` on a heading
+removes the title and nothing else:
+
+```typ
+= Bilag <bilag>
+This text still counts.
+
+#show: char-count.with(exclude: <bilag>)  // only removes "Bilag"
+```
+
+To leave out the heading and everything under it, subsections included, use
+`exclude-sections`:
+
+```typ
+#show: char-count.with(exclude-sections: <bilag>)
+
+= Bilag <bilag>
+Not counted.
+== Underafsnit
+Not counted either.
+
+= Konklusion
+Counted again.
+```
+
+The section ends at the next heading of the same or a higher level, or at the
+end of the counted content. `exclude-sections` takes the same pattern forms as
+`exclude`, so `exclude-sections: heading.where(depth: 2)` leaves out every `==`
+section. Patterns that match something other than a heading do nothing.
+
+Heading levels are read from the source, like selectors: an explicit `level`,
+or the number of `=` plus any `offset`. Levels set with `#set heading(offset: ..)`
+are not seen.
+
+Another option is to wrap the section in a content block with a label, and pass
+that label to `exclude`:
+
+```typ
+#[
+= Bilag
+...
+== Underafsnit
+...
+] <bilag>
+```
+
 ## Subtree behavior
 
 An exclusion removes the entire matched subtree. For example, excluding

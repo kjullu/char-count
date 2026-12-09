@@ -21,7 +21,7 @@ Remove the `count-paragraph` wrapper again when you no longer need the number.
 ## Signature
 
 ```typ
-count-paragraph(body, field: "characters-with-spaces", max: none, exclude: (), footnotes: true, figures: false) -> content
+count-paragraph(body, field: "characters-with-spaces", max: none, exclude: (), exclude-sections: (), footnotes: true, figures: false) -> content
 ```
 
 ## Parameters
@@ -48,7 +48,7 @@ Which count to show. Use `"characters-without-spaces"` to leave out spaces:
 
 When set, the number turns red once the count is over `max`. With the default `none` the number stays grey.
 
-### `exclude`, `footnotes` and `figures`
+### `exclude`, `exclude-sections`, `footnotes` and `figures`
 
 Same as in [`char-count-of`](char-count-of.md#exclude).
 
