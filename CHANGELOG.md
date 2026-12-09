@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Added an `exclude-sections` option to `char-count`, `char-count-of` and `count-paragraph` that leaves out a heading together with its whole section, subsections included, for example `#show: char-count.with(exclude-sections: <bilag>)`. The section ends at the next heading of the same or a higher level. Plain `exclude` on a heading still only removes the heading text.
+- Documented why `exclude` on a heading does not remove the text under it, and the labelled-block workaround `#[ ... ] <bilag>`.
+
 ## 0.5.0
 
 - Added `count-paragraph`, which shows a paragraph with its character count in the left margin, for example `#count-paragraph[...]`. Set `max: 500` to turn the number red when the paragraph is over 500 characters. The number is not added to the document total.
