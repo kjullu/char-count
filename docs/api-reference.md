@@ -43,6 +43,19 @@ Contextual content showing the final total with `format-danish`, for example `12
 
 Returns the final statistics dictionary as numbers. Call it inside `context`. It fails with a hint if `char-count` is not enabled.
 
+### `section-stats(target)`
+
+Returns the statistics dictionary for the section under the heading labelled
+`target`: the heading, its text and its subsections, up to the next heading of
+the same or a higher level. Call it inside `context`. It fails with a hint if
+`char-count` is not enabled or no counted heading has that label. See
+[Counting one section](char-count.md#counting-one-section).
+
+### `section-summary(target)`
+
+Contextual content showing `section-stats(target)` with `format-danish`, using
+the `digits` and `field` set on `char-count`.
+
 ### `format-danish(stats, digits: 2, thousands-separator: ".", separator: " · ", field: "characters-with-spaces")`
 
 Formats a statistics dictionary as `12.345 tegn · 5,14 normalsider`. `field` picks which count is shown as "tegn". Normal pages are rounded half up to `digits` decimals for display only. `digits` must be 0 or more. The rounding uses the character count, so `normal-pages` in the dictionary is ignored.
@@ -91,7 +104,13 @@ Returns a new dictionary containing the union of both dictionaries' keys.
 Values with the same key are added; a missing key is treated as zero. Values
 are expected to support addition.
 
-### `map-tree(f, content, exclude: IGNORED_ELEMENTS, exclude-sections: (), boundary: none)`
+### `section-char-counts(content, exclude: (), exclude-sections: (), footnotes: true, figures: false)`
+
+Counts `content` like `char-count-of` and also counts the section of every
+labelled heading, in one walk. Returns `(total: stats, sections: (name: stats, ..))`,
+where `name` is the label's name as a string.
+
+### `map-tree(f, content, exclude: IGNORED_ELEMENTS, exclude-sections: (), boundary: none, markers: false)`
 
 Recursively traverses a content tree and calls `f` for text-like leaf strings.
 It returns nested arrays and callback results, with ignored branches removed as
@@ -100,7 +119,9 @@ rather than extending it.
 
 The callback receives strings for text, raw text, represented whitespace, and
 smart quotes. Callers are responsible for flattening and reducing the nested
-result. When `boundary` is not `none`, that value is placed before and after the results of each element in `BLOCK_ELEMENTS`. A heading that matches `exclude-sections` is dropped with everything after it, up to the next heading of the same or a higher level.
+result. When `boundary` is not `none`, that value is placed before and after the results of each element in `BLOCK_ELEMENTS`. When `markers` is `true`, each heading puts
+`(char-count-heading: level, label: label-or-none)` before its results, even when
+it is excluded. A heading that matches `exclude-sections` is dropped with everything after it, up to the next heading of the same or a higher level.
 
 ### `make-matcher(patterns)`
 

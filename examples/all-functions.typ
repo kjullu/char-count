@@ -1,4 +1,4 @@
-#import "../char-count.typ": char-count, char-count-of, count-paragraph, total-characters-with-spaces, total-normal-pages
+#import "../char-count.typ": char-count, char-count-of, count-paragraph, section-summary, total-characters-with-spaces, total-normal-pages
 
 = Immediate count
 
@@ -27,6 +27,10 @@
 #show: char-count
 
 This section is counted.
+
+= A labelled section <labelled>
+
+Count of this section: #section-summary(<labelled>)
 
 Document total: #total-characters-with-spaces
 

@@ -15,6 +15,8 @@ joined family emoji each count as one character.
 | [`total-normal-pages`](char-count.md#reading-the-total) | Display the final document-wide normal-page total. |
 | [`total-summary`](char-count.md#reading-the-total) | Display the total as `12.345 tegn · 5,14 normalsider`. |
 | [`final-stats`](char-count.md#reading-the-total) | Get the final totals as numbers inside `context`. |
+| [`section-summary`](char-count.md#counting-one-section) | Display the count of one labelled section. |
+| [`section-stats`](char-count.md#counting-one-section) | Get one section's count as numbers inside `context`. |
 
 For most one-off counts, use `char-count-of`. Use `char-count` as a show rule
 when the total must include the document body.
