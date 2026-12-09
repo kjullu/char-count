@@ -16,7 +16,7 @@ dictionary.
 ## Signature
 
 ```typ
-char-count-of(content, exclude: (), footnotes: true, figures: false) -> dictionary
+char-count-of(content, exclude: (), exclude-sections: (), footnotes: true, figures: false) -> dictionary
 ```
 
 ## Parameters
@@ -49,6 +49,30 @@ of its descendants contribute nothing.
 ```
 
 See [Exclusions](exclusions.md) for accepted patterns and limitations.
+
+### `exclude-sections`
+
+element function, `str`, `label`, selector, array of those, or `()` — optional,
+named — default: `()`
+
+Picks headings, with the same pattern forms as `exclude`. A matching heading is
+left out together with its whole section: everything after it up to the next
+heading of the same or a higher level, subsections included.
+
+```typ
+#let body = [
+  = Intro
+  Kept.
+  = Bilag <bilag>
+  Gone.
+  == Underafsnit
+  Also gone.
+]
+#char-count-of(body, exclude-sections: <bilag>).at("characters-without-spaces")
+// 10: only "Intro" and "Kept." count
+```
+
+See [Excluding a whole section](exclusions.md#excluding-a-whole-section).
 
 ### `footnotes`
 

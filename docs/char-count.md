@@ -23,7 +23,7 @@ total is resolved contextually from the final state.
 ## Signature
 
 ```typ
-char-count(content, exclude: (), footnotes: true, figures: false, digits: 2, field: "characters-with-spaces") -> content
+char-count(content, exclude: (), exclude-sections: (), footnotes: true, figures: false, digits: 2, field: "characters-with-spaces") -> content
 ```
 
 ### `content`
@@ -40,6 +40,19 @@ Additional exclusion patterns, with the same forms and behavior as
 
 ```typ
 #show: char-count.with(exclude: (heading, emph))
+```
+
+### `exclude-sections`
+
+Headings whose whole section is left out, as in
+[`char-count-of`](char-count-of.md#exclude-sections). Label the heading and
+pass the label:
+
+```typ
+#show: char-count.with(exclude-sections: <bilag>)
+
+= Bilag <bilag>
+...
 ```
 
 ### `footnotes` and `figures`
