@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- Added `section-summary(<label>)`, which shows the characters and normal pages for one section: a labelled heading and everything under it, subsections included, for example `#section-summary(<analyse>)` shows `3.456 tegn · 1,44 normalsider`. The section ends at the next heading of the same or a higher level. It uses the `digits`, `field` and exclusions set on `char-count`, and the summary itself is not counted.
+- Added `section-stats(<label>)`, which returns the same numbers as a dictionary inside `context`, like `final-stats`. A label that no counted heading has fails with a hint.
+- Added the low-level `section-char-counts`, which returns the total and every labelled section's count from one walk, and a `markers` option to `map-tree` that marks where each heading starts.
+- `char-count` counts the total and all sections in one walk, so labelled sections do not slow down compiling.
+
 ## 0.6.0
 
 - Added an `exclude-sections` option to `char-count`, `char-count-of` and `count-paragraph` that leaves out a heading together with its whole section, subsections included, for example `#show: char-count.with(exclude-sections: <bilag>)`. The section ends at the next heading of the same or a higher level. Plain `exclude` on a heading still only removes the heading text.

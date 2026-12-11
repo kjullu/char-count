@@ -1,4 +1,4 @@
-// char-count v0.6.0
+// char-count v0.7.0
 // char-count: count source-content grapheme clusters in strings and Typst content.
 
 /// Add the numeric values from two dictionaries, treating missing keys as 0.
