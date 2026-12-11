@@ -123,6 +123,44 @@ count.
 The lower-level `global-total(field)` reads any named field from the final
 statistics dictionary.
 
+## Counting one section
+
+Label a heading, and `section-summary` shows the count for that heading and
+everything under it, subsections included:
+
+```typ
+#import "char-count.typ": char-count, section-summary, section-stats
+
+#show: char-count
+
+= Analyse <analyse>
+#section-summary(<analyse>) // 3.456 tegn · 1,44 normalsider
+
+== Underafsnit
+Counted in the Analyse section too.
+
+= Konklusion
+Not part of the Analyse section.
+```
+
+The section ends at the next heading of the same or a higher level, like
+[`exclude-sections`](exclusions.md#excluding-a-whole-section). The summary can
+go anywhere in the document, and it is not counted itself. It uses the
+`digits`, `field` and exclusions set on `char-count`.
+
+To calculate with the numbers, call `section-stats` inside `context`. It
+returns the same dictionary as `final-stats`:
+
+```typ
+#context {
+  let pages = section-stats(<analyse>).normal-pages
+  if pages > 3 [The analysis is too long.]
+}
+```
+
+Only headings after `#show: char-count` are seen. A label that no counted
+heading has fails with a hint.
+
 ## Scope of the show rule
 
 Typst show rules apply from their declaration onward. Content before

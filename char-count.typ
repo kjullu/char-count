@@ -1,4 +1,4 @@
-// char-count v0.6.0
+// char-count v0.7.0
 // char-count: count source-content grapheme clusters in strings and Typst content.
 
 /// Add the numeric values from two dictionaries, treating missing keys as 0.
@@ -155,6 +155,10 @@
 /// A heading that matches `exclude-sections` is skipped together with
 /// everything after it, up to the next heading of the same or a higher level.
 ///
+/// When `markers` is `true`, every heading puts
+/// `(char-count-heading: level, label: label-or-none)` before its results,
+/// even when it is excluded, so callers can tell where sections start.
+///
 /// This is a low-level helper. Most callers should use `char-count-of`.
 #let map-tree(
   f,
@@ -162,6 +166,7 @@
   exclude: IGNORED_ELEMENTS,
   exclude-sections: (),
   boundary: none,
+  markers: false,
 ) = {
   if content == none { return none }
 
@@ -185,18 +190,23 @@
     let fields = content.fields()
     let is-block = element-name in BLOCK_ELEMENTS
 
+    let marker = none
     if element-name == "heading" {
       let level = heading-level(fields)
+      if markers {
+        marker = (char-count-heading: level, label: content.at("label", default: none))
+      }
       // A heading of the same or a higher level ends the excluded section.
       if skip != none and level <= skip { skip = none }
       if skip == none and starts-section(content) {
-        return (if boundary != none { (boundary,) }, level)
+        return ((marker, boundary).filter(x => x != none), level)
       }
     }
 
     if is-excluded(content) {
       // An excluded block still separates the text on either side of it.
-      return (if boundary != none and is-block { (boundary,) }, skip)
+      let separator = if boundary != none and is-block { boundary }
+      return ((marker, separator).filter(x => x != none), skip)
     }
 
     // Leaves inside an excluded section are dropped. Containers are still
@@ -259,26 +269,20 @@
       none
     }
 
-    (if is-block { wrap(result) } else { result }, skip)
+    let result = if is-block { wrap(result) } else { result }
+    (if marker == none { result } else if result == none { (marker,) } else { (marker, result) }, skip)
   }
 
   map-subtree(content, none).first()
 }
 
-/// Count grapheme clusters in a string or content value.
+/// Count a content value and the section of each labelled heading in it, in
+/// one walk. Takes the same arguments as `char-count-of`.
 ///
-/// - `content`: A string or Typst content.
-/// - `exclude`: Additional element functions, element-name strings, labels, or
-///   simple `element.where(..)` selectors to omit with their descendants.
-/// - `exclude-sections`: Patterns like `exclude` that pick headings. Each
-///   matching heading is omitted together with its section: everything after
-///   it up to the next heading of the same or a higher level.
-/// - `footnotes`: Whether footnote text counts. Default: `true`.
-/// - `figures`: Whether figure bodies and captions count. Default: `false`.
-///
-/// Returns character counts with and without whitespace, and normal pages.
-/// One normal page is 2,400 characters including spaces.
-#let char-count-of(
+/// Returns `(total: stats, sections: (label-name: stats, ..))`. A section is a
+/// heading, its text and its subsections, up to the next heading of the same
+/// or a higher level. The same exclusions apply to sections and to the total.
+#let section-char-counts(
   content,
   exclude: (),
   exclude-sections: (),
@@ -286,7 +290,7 @@
   figures: false,
 ) = {
   if type(content) == str {
-    return string-char-count(content)
+    return (total: string-char-count(content), sections: (:))
   }
 
   let defaults = if figures {
@@ -305,22 +309,64 @@
     exclude: excluded-elements,
     exclude-sections: exclude-sections,
     boundary: boundary,
+    markers: true,
   ),)
     .filter(x => x != none)
     .flatten()
-  let segments = pieces.fold(("",), (segments, piece) => {
-    if piece == boundary {
-      if segments.last() != "" { segments.push("") }
-    } else {
-      segments.at(-1) += piece
+
+  // Count each segment once, and add it to the total and to every labelled
+  // section that is open at that point.
+  let empty = string-char-count("")
+  let total = empty
+  let sections = (:)
+  let open = () // (level, label name) of the open labelled sections
+  let segment = ""
+  for piece in pieces + (boundary,) {
+    if type(piece) == str {
+      segment += piece
+      continue
     }
-    segments
-  })
-  let totals = segments
-    .map(string-char-count)
-    .fold(string-char-count(""), dictionary-sum)
-  make-stats(totals.characters-with-spaces, totals.characters-without-spaces)
+    if segment != "" {
+      let stats = string-char-count(segment)
+      total = dictionary-sum(total, stats)
+      for (_, key) in open {
+        sections.insert(key, dictionary-sum(sections.at(key), stats))
+      }
+      segment = ""
+    }
+    if "char-count-heading" in piece {
+      let level = piece.char-count-heading
+      // A heading closes the open sections of the same or a lower level.
+      open = open.filter(((open-level, _)) => open-level < level)
+      if piece.label != none {
+        let key = str(piece.label)
+        if key not in sections { sections.insert(key, empty) }
+        if key not in open.map(((_, k)) => k) { open.push((level, key)) }
+      }
+    }
+  }
+
+  let finish(stats) = make-stats(stats.characters-with-spaces, stats.characters-without-spaces)
+  (
+    total: finish(total),
+    sections: sections.pairs().map(((key, stats)) => (key, finish(stats))).to-dict(),
+  )
 }
+
+/// Count grapheme clusters in a string or content value.
+///
+/// - `content`: A string or Typst content.
+/// - `exclude`: Additional element functions, element-name strings, labels, or
+///   simple `element.where(..)` selectors to omit with their descendants.
+/// - `exclude-sections`: Patterns like `exclude` that pick headings. Each
+///   matching heading is omitted together with its section: everything after
+///   it up to the next heading of the same or a higher level.
+/// - `footnotes`: Whether footnote text counts. Default: `true`.
+/// - `figures`: Whether figure bodies and captions count. Default: `false`.
+///
+/// Returns character counts with and without whitespace, and normal pages.
+/// One normal page is 2,400 characters including spaces.
+#let char-count-of(content, ..options) = section-char-counts(content, ..options).total
 
 /// Return the final document-wide statistics dictionary.
 ///
@@ -370,6 +416,10 @@
 #let total-characters-without-spaces = global-total(
   "characters-without-spaces",
 )
+
+/// Statistics for each labelled heading's section, keyed by label name.
+/// Filled by `char-count` and read with `section-stats`.
+#let sections-state = state("char-count-sections")
 
 /// Number of decimals `total-normal-pages` and `total-summary` show.
 /// Set it with `#show: char-count.with(digits: ..)`.
@@ -487,7 +537,7 @@
   check-field(field)
   digits-state.update(digits)
   field-state.update(field)
-  let stats = char-count-of(
+  let (total: stats, sections: sections) = section-char-counts(
     content,
     exclude: exclude,
     exclude-sections: exclude-sections,
@@ -500,8 +550,61 @@
     make-stats(totals.characters-with-spaces, totals.characters-without-spaces)
   })
 
+  // Keep each labelled heading's section for `section-stats`.
+  sections-state.update(old => {
+    let result = if old == none { (:) } else { old }
+    for (key, value) in sections {
+      let totals = dictionary-sum(result.at(key, default: (:)), value)
+      result.insert(
+        key,
+        make-stats(totals.characters-with-spaces, totals.characters-without-spaces),
+      )
+    }
+    result
+  })
+
   content
 }
+
+/// Return the statistics dictionary for the section under the heading with
+/// label `target`: the heading, its text and its subsections, up to the next
+/// heading of the same or a higher level.
+///
+/// Must be called inside `context`, in a document that uses `#show: char-count`.
+#let section-stats(target) = {
+  assert(
+    type(target) == label,
+    message: "`section-stats` takes a heading label, like `<intro>`.",
+  )
+  let sections = sections-state.final()
+  assert(
+    sections != none,
+    message: (
+      "Global character count is not enabled.\n"
+      + "Hint: Please add `#show: char-count` before the document."
+    ),
+  )
+  assert(
+    str(target) in sections,
+    message: (
+      "No counted heading has the label <" + str(target) + ">.\n"
+      + "Hint: label the heading, like `= Indledning <" + str(target) + ">`, "
+      + "and put it after `#show: char-count`."
+    ),
+  )
+  sections.at(str(target))
+}
+
+/// The section under the heading with label `target`, formatted with
+/// `format-danish`, e.g. `1.234 tegn · 0,51 normalsider`.
+///
+/// Uses the decimals and field set with `char-count.with(digits: .., field: ..)`.
+/// Requires `#show: char-count` before the document body.
+#let section-summary(target) = context format-danish(
+  section-stats(target),
+  digits: digits-state.final(),
+  field: field-state.final(),
+)
 
 /// Show a paragraph with its character count in the left margin.
 ///
